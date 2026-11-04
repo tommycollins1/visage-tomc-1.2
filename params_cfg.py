@@ -68,17 +68,10 @@ SAVE_OD: Final[bool] = False   # origin x site visits as parquet (large)
 PLOT: Final[bool] = True      # map; needs polygons whose polygon_id matches site_id
 
 # ---- Optional study-area clipping (None = full England run) -----------------
-# Key into paths_cfg.CLIP_BOUNDARIES, e.g. "oxford". See src/data/clip_region.py
-# for why origins are clipped but destinations are (by default) not.
+# Key into paths_cfg.CLIP_BOUNDARIES, e.g. "oxford". Origins AND destinations
+# are both clipped to that boundary; results are within ~2% of the England-wide
+# run for the core of the area (see src/data/clip_region.py).
 CLIP_AREA: Final[str | None] = 'oxford'
-# "demand": residents of the area -> anywhere (exact subset of the national run)
-# "supply": visits to sites in the area, from origins in area + buffer
-CLIP_VIEW: Final[str] = "demand"
-# Buffer added to the area when selecting origins. None -> 0 (demand) / 28000 (supply)
-CLIP_BUFFER_M: Final[float | None] = None
-# Closed-system variant: ALSO restrict destinations (approximate; inflates rim sites)
-CLIP_DESTINATIONS: Final[bool] = False
-DEST_BUFFER_M: Final[float] = 16093   # with CLIP_DESTINATIONS: 10 miles
 
 # =============================================================================
 # QUALITY-SENSITIVE MODEL

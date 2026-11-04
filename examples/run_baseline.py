@@ -14,9 +14,9 @@ Origins are processed in chunks: model_2 normalises per origin, so chunking
 is exact, and it keeps memory bounded (the drive OSRM file is ~70M rows).
 
 Optional sub-region runs: set params_cfg.CLIP_AREA (default None = full
-England run). See src/data/clip_region.py for the reasoning. Clipped runs
-write suffixed files (e.g. baseline_site_visits_oxford_demand.csv) so they
-never overwrite the national result.
+England run). Origins and destinations are both clipped to the area. Clipped
+runs write suffixed files (e.g. baseline_site_visits_oxford.csv) so they never
+overwrite the national result.
 """
 from __future__ import annotations
 
@@ -50,27 +50,17 @@ def main():
     dest_gdf = load_destinations(path=GREENSPACE_DESTINATIONS)
 
     # ---- optional clipping -------------------------------------------------
-    region = None
-    report_sites = None
+    clip_name = None
     site_out, od_out = BASELINE_SITE_VISITS, BASELINE_OD_VISITS
     if P.CLIP_AREA:
-        from src.data.clip_region import (
-            load_region, select_origins, select_destinations, sites_in_region,
-        )
+        from src.data.clip_region import load_region, clip_points
         if P.CLIP_AREA not in CLIP_BOUNDARIES:
             raise KeyError(f"CLIP_AREA {P.CLIP_AREA!r} not in "
                            f"paths_cfg.CLIP_BOUNDARIES {list(CLIP_BOUNDARIES)}")
-        region = load_region(
-            CLIP_BOUNDARIES[P.CLIP_AREA], view=P.CLIP_VIEW,
-            buffer_m=P.CLIP_BUFFER_M, clip_destinations=P.CLIP_DESTINATIONS,
-            dest_buffer_m=P.DEST_BUFFER_M,
-        )
-        origins_gdf = select_origins(origins_gdf, region)
-        dest_gdf = select_destinations(dest_gdf, region)
-        if region.view == "supply":
-            report_sites = sites_in_region(dest_gdf, region)
-        suffix = (f"_{P.CLIP_AREA}_{region.view}"
-                  + ("_closed" if P.CLIP_DESTINATIONS else ""))
+        clip_name, geom = load_region(CLIP_BOUNDARIES[P.CLIP_AREA])
+        origins_gdf = clip_points(origins_gdf, geom, "origins")
+        dest_gdf = clip_points(dest_gdf, geom, "destination access points")
+        suffix = f"_{P.CLIP_AREA}"
         site_out = BASELINE_SITE_VISITS.with_name(
             f"{BASELINE_SITE_VISITS.stem}{suffix}{BASELINE_SITE_VISITS.suffix}")
         od_out = BASELINE_OD_VISITS.with_name(
@@ -117,20 +107,14 @@ def main():
 
     # ---- site-level table (canonical output) ------------------------------
     site_visits = site_totals.rename("visits").rename_axis("site_id").reset_index()
-    allocated = float(site_visits["visits"].sum())   # before any supply-view filter
-
-    if report_sites is not None:   # supply view: report only sites in the area
-        site_visits = site_visits[site_visits["site_id"].isin(report_sites)]
+    allocated = float(site_visits["visits"].sum())
 
     site_visits["distance_method"] = method
     site_visits["network_mode"] = P.NETWORK_MODE if method == "network" else ""
     site_visits["lambda_value"] = P.LAMBDA_PANS
     site_visits["visits_per_person"] = P.VISITS_PER_PERSON_PER_YEAR
-    if region is not None:
-        site_visits["clip_area"] = region.name
-        site_visits["clip_view"] = region.view
-        site_visits["clip_buffer_m"] = region.buffer_m
-        site_visits["clip_destinations"] = P.CLIP_DESTINATIONS
+    if clip_name is not None:
+        site_visits["clip_area"] = clip_name
     site_visits.to_csv(site_out, index=False)
 
     # ---- sanity checks -----------------------------------------------------
