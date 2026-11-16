@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.model.attractiveness import size_attractiveness
 from src.model.distance import bng_distance, load_network_distances
 
 
@@ -12,9 +13,12 @@ def model_2(origins_df: pd.DataFrame,
             lambda_value: float,
             distance_method: str = "euclidean",
             network_distances_path=None,
-            max_origin_snap_m: float | None = None) -> pd.DataFrame:
+            max_origin_snap_m: float | None = None,
+            site_area_ha: pd.Series | None = None,
+            beta_size: float = 0.0) -> pd.DataFrame:
     """
-    Baseline distance-only spatial interaction model (M2).
+    Baseline spatial interaction model (M2): distance decay, plus an optional
+    site size term.
 
     Uses the same decay convention as src.behaviour.distance_decay and
     src.model.quality_attractor: weight = exp(-lambda_value * distance),
@@ -51,6 +55,15 @@ def model_2(origins_df: pd.DataFrame,
         Network mode only: drop origins OSRM snapped further than this many
         metres onto the road network (see load_network_distances). Dropped
         origins produce no rows, so their demand is NOT allocated.
+    site_area_ha : pd.Series, required if beta_size != 0
+        Site area in hectares, indexed by site_id (see
+        src.data.load_destinations.load_site_areas).
+    beta_size : float
+        Size exponent: weight = area_ha ** beta_size * exp(-lambda * d).
+        0 (default) skips the size term, giving the distance-only model
+        exactly. See params_cfg.BETA_SIZE for the source of 0.78. Each
+        origin's visits are still normalised to its total, so the size term
+        only redistributes demand between sites.
 
     Returns
     -------
@@ -105,6 +118,19 @@ def model_2(origins_df: pd.DataFrame,
 
     # Exponential decay weight
     df["weight"] = np.exp(-df["distance"] * lambda_value)
+
+    # Optional size term, A_j = area_ha ** beta_size (skipped when 0, so the
+    # distance-only outputs are reproduced bit for bit).
+    if beta_size != 0.0:
+        if site_area_ha is None:
+            raise ValueError("site_area_ha is required when beta_size != 0")
+        A = size_attractiveness(site_area_ha, beta_size)
+        a = df["site_id"].map(A)
+        if a.isna().any():
+            missing = df.loc[a.isna(), "site_id"].unique()
+            raise ValueError(f"{len(missing)} sites have no area, "
+                             f"e.g. {missing[:5].tolist()}")
+        df["weight"] = df["weight"] * a.to_numpy()
 
     # Sum of weights per origin (for normalisation)
     weight_sums = df.groupby("origin_id")["weight"].sum().rename("weight_sum")

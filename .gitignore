@@ -20,6 +20,9 @@ data/external/agg_strava_oxford_greenspace_timeseries.parquet
 
 /outputs/baseline_site_visits.csv
 /outputs/baseline_site_visits_oxford_supply.csv
+# All model outputs and figures are data, never committed (added 2026-11-16)
+/outputs/
+/data/boundaries/Regions_December_2021_EN_BUC.geojson
 
 
 

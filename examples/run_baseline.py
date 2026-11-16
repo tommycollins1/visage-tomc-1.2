@@ -17,6 +17,10 @@ Optional sub-region runs: set params_cfg.CLIP_AREA (default None = full
 England run). Origins and destinations are both clipped to the area. Clipped
 runs write suffixed files (e.g. baseline_site_visits_oxford.csv) so they never
 overwrite the national result.
+
+Optional site size term: set params_cfg.BETA_SIZE (0 = off, distance-only).
+Runs with a size term write files suffixed with the exponent (e.g.
+baseline_site_visits_size0p78.csv), so both runs can sit side by side.
 """
 from __future__ import annotations
 
@@ -34,7 +38,7 @@ from paths_cfg import (
     BASELINE_OD_VISITS,
 )
 from src.data.load_origins import load_origins
-from src.data.load_destinations import load_destinations
+from src.data.load_destinations import load_destinations, load_site_areas
 from src.model.spatial_interaction import model_2
 
 
@@ -48,6 +52,10 @@ def main():
     origins_gdf = load_origins(path=SYNTHETIC_ORIGINS,
                                country_prefix=P.COUNTRY_PREFIX)
     dest_gdf = load_destinations(path=GREENSPACE_DESTINATIONS)
+
+    # ---- site areas (size term; area also saved for mapping) ---------------
+    beta_size = float(P.BETA_SIZE)
+    site_area_ha = load_site_areas(GREENSPACE_POLYGONS)
 
     # ---- optional clipping -------------------------------------------------
     clip_name = None
@@ -65,6 +73,10 @@ def main():
             f"{BASELINE_SITE_VISITS.stem}{suffix}{BASELINE_SITE_VISITS.suffix}")
         od_out = BASELINE_OD_VISITS.with_name(
             f"{BASELINE_OD_VISITS.stem}{suffix}{BASELINE_OD_VISITS.suffix}")
+    if beta_size != 0.0:
+        tag = "_size" + f"{beta_size:g}".replace(".", "p").replace("-", "m")
+        site_out = site_out.with_name(f"{site_out.stem}{tag}{site_out.suffix}")
+        od_out = od_out.with_name(f"{od_out.stem}{tag}{od_out.suffix}")
 
     origins = origins_gdf.drop(columns="geometry")
     destinations = dest_gdf.drop(columns="geometry")
@@ -85,6 +97,8 @@ def main():
             distance_method=method,
             network_distances_path=net_path,
             max_origin_snap_m=max_snap,
+            site_area_ha=site_area_ha,
+            beta_size=beta_size,
         )
 
         site_totals = site_totals.add(m2.groupby("site_id")["visits"].sum(),
@@ -113,6 +127,8 @@ def main():
     site_visits["network_mode"] = P.NETWORK_MODE if method == "network" else ""
     site_visits["lambda_value"] = P.LAMBDA_PANS
     site_visits["visits_per_person"] = P.VISITS_PER_PERSON_PER_YEAR
+    site_visits["beta_size"] = beta_size
+    site_visits["area_ha"] = site_visits["site_id"].map(site_area_ha)
     if clip_name is not None:
         site_visits["clip_area"] = clip_name
     site_visits.to_csv(site_out, index=False)
@@ -137,7 +153,9 @@ def main():
         plot_greenspace_visits_osm(
             model_df=site_visits[["site_id", "visits"]],
             polygons_gdf=polygons,
-            title="England Greenspace Visit Volume (Baseline, distance-only)",
+            title=("England Greenspace Visit Volume (Baseline, distance-only)"
+                   if beta_size == 0.0 else
+                   f"England Greenspace Visit Volume (distance + size, beta={beta_size:g})"),
             id_col="site_id",
         )
 

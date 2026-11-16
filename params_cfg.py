@@ -73,6 +73,34 @@ PLOT: Final[bool] = True      # map; needs polygons whose polygon_id matches sit
 # run for the core of the area (see src/data/clip_region.py).
 CLIP_AREA: Final[str | None] = 'oxford'
 
+# ---- Site size term (attractiveness) -----------------------------------------
+# Each site's distance-decay weight is multiplied by A_j = area_ha ** BETA_SIZE:
+#     weight_ij = area_ha_j ** BETA_SIZE * exp(-LAMBDA_PANS * d_ij)
+# 0 = off: every site is equally attractive (the distance-only baseline). With 0
+# the size term is skipped entirely, so outputs are identical to the
+# pre-2026-11-16 model. Quality is deliberately kept out of this term (see the
+# quality-sensitive model below) so the two stay separable.
+#
+# Source of BETA_SIZE_PANS: PaNS destination-choice check, 2026-11-16 (PAG repo,
+# src/data/get_pans_site_quality/choice.py, stage "choice"). Conditional logit on
+# 17,994 PaNS visits across England, with latent homes inside the reported trip
+# band: attractiveness ~ area^0.78 (SE 0.005) x exp(0.11 x standardised quality).
+# Caveats when applying it here:
+#   - it was estimated on the plain AGI layer (89,642 polygons, site_id =
+#     OBJECTID), whereas ViSAGE sites come from the union layer
+#     (paths_cfg.GREENSPACE_POLYGONS, polygon_id = site_id), whose area
+#     distribution differs (smaller slivers; tile-bundled multi-part sites, see
+#     ISSUES.md #1);
+#   - the choice set and distances (straight line x 1.3, within trip band) differ
+#     from ViSAGE's network distances and LAMBDA_PANS, so 0.78 is a transfer,
+#     not a joint calibration.
+# Recorded in PAG decisions.md ("ViSAGE" and "Site quality and attractiveness").
+BETA_SIZE_PANS: Final[float] = 0.78
+
+# The switch actually used by run_baseline.py: 0.0 = distance only,
+# BETA_SIZE_PANS = distance + size (the 2026-11-16 England size run).
+BETA_SIZE: Final[float] = 0.0
+
 # =============================================================================
 # QUALITY-SENSITIVE MODEL
 # =============================================================================

@@ -9,6 +9,25 @@ into a single A_j term for spatial interaction.
 """
 
 import numpy as np
+import pandas as pd
+
+
+def size_attractiveness(site_area_ha: pd.Series, beta_size: float) -> pd.Series:
+    """
+    Size-only attractiveness, A_j = area_ha ** beta_size, indexed by site_id.
+
+    Used by model_2 (src/model/spatial_interaction.py) for the size term set by
+    params_cfg.BETA_SIZE. Kept separate from quality on purpose: the quality
+    score is size-free, and the two terms are combined only multiplicatively.
+    The area unit does not matter for the allocation (a change of unit scales
+    every A_j by the same factor, which cancels in each origin's normalisation).
+    """
+    area = pd.to_numeric(site_area_ha, errors="raise")
+    if (area <= 0).any() or area.isna().any():
+        bad = area[(area <= 0) | area.isna()]
+        raise ValueError(f"{len(bad)} sites have a missing or non-positive area, "
+                         f"e.g. {bad.index[:5].tolist()}")
+    return np.power(area, beta_size)
 
 
 def combine_attractiveness(quality_scores,

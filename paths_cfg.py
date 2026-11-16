@@ -146,3 +146,10 @@ CBQ_TIMESERIES: Final[Path] = (
 # =============================================================================
 
 OXFORD_LAD_BUFFER_10MI: Final[Path] = DATA_BOUNDARIES / "oxford_lad_buffer_10mi.gpkg"
+
+# ONS English regions (Dec 2021, BUC), copied from the PAG repo
+# (data/geographic_areas). Used as context outlines on England maps.
+ENGLAND_REGIONS: Final[Path] = DATA_BOUNDARIES / "Regions_December_2021_EN_BUC.geojson"
+
+# England-scale figures (src/visualisation/england_maps.py)
+FIGURES_ENGLAND: Final[Path] = OUTPUTS / "figures_england"
