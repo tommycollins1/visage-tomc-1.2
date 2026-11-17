@@ -153,3 +153,9 @@ ENGLAND_REGIONS: Final[Path] = DATA_BOUNDARIES / "Regions_December_2021_EN_BUC.g
 
 # England-scale figures (src/visualisation/england_maps.py)
 FIGURES_ENGLAND: Final[Path] = OUTPUTS / "figures_england"
+
+# Full-resolution, coast-clipped LAD boundaries (Dec 2024, BFC), copied from the
+# PAG repo. Used to measure site area on land only (params_cfg.SITE_AREA_LAND_ONLY).
+LAND_BOUNDARY: Final[Path] = DATA_BOUNDARIES / "Local_Authority_Districts_December_2024_Boundaries_UK_BFC.gpkg"
+# Cache of land-only site areas (derived data, not committed)
+SITE_AREAS_LAND: Final[Path] = DATA / "site_area_ha_land.csv"

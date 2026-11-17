@@ -71,7 +71,7 @@ PLOT: Final[bool] = True      # map; needs polygons whose polygon_id matches sit
 # Key into paths_cfg.CLIP_BOUNDARIES, e.g. "oxford". Origins AND destinations
 # are both clipped to that boundary; results are within ~2% of the England-wide
 # run for the core of the area (see src/data/clip_region.py).
-CLIP_AREA: Final[str | None] = 'oxford'
+CLIP_AREA: Final[str | None] = None
 
 # ---- Site size term (attractiveness) -----------------------------------------
 # Each site's distance-decay weight is multiplied by A_j = area_ha ** BETA_SIZE:
@@ -99,7 +99,14 @@ BETA_SIZE_PANS: Final[float] = 0.78
 
 # The switch actually used by run_baseline.py: 0.0 = distance only,
 # BETA_SIZE_PANS = distance + size (the 2026-11-16 England size run).
-BETA_SIZE: Final[float] = 0.0
+BETA_SIZE: Final[float] = BETA_SIZE_PANS
+
+# Measure site area on land only (clip to the coast-following LAD boundaries,
+# paths_cfg.LAND_BOUNDARY). Protected sites were clipped to the UK boundary +
+# 1,000 m buffer, so without this coastal SPAs/SACs count sea and intertidal
+# area (e.g. Solent SPA 32,950 ha raw, 7 ha on land). Only matters when
+# BETA_SIZE != 0 (and for the area_ha column in the outputs).
+SITE_AREA_LAND_ONLY: Final[bool] = True
 
 # =============================================================================
 # QUALITY-SENSITIVE MODEL

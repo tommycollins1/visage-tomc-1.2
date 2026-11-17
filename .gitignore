@@ -23,6 +23,8 @@ data/external/agg_strava_oxford_greenspace_timeseries.parquet
 # All model outputs and figures are data, never committed (added 2026-11-16)
 /outputs/
 /data/boundaries/Regions_December_2021_EN_BUC.geojson
+/data/boundaries/Local_Authority_Districts_December_2024_Boundaries_UK_BFC.gpkg
+/data/site_area_ha_land.csv
 
 
 
@@ -240,3 +242,5 @@ __marimo__/
 # .run folder
 /.run/
 
+/Claude outputs/PAG2_Intro_Deck.pptx
+/docs/paper2_subarea_views.md

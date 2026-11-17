@@ -58,8 +58,10 @@ def _style(ax, title=None):
 
 
 def load_runs(dist_csv: Path, size_csv: Path) -> pd.DataFrame:
-    d = pd.read_csv(dist_csv)[["site_id", "visits", "area_ha"]]
-    s = pd.read_csv(size_csv)[["site_id", "visits", "beta_size"]]
+    # Area from the size run: that's the area the size term actually used
+    # (land only when params_cfg.SITE_AREA_LAND_ONLY was on).
+    d = pd.read_csv(dist_csv)[["site_id", "visits"]]
+    s = pd.read_csv(size_csv)[["site_id", "visits", "beta_size", "area_ha"]]
     beta = float(s["beta_size"].iloc[0])
     df = d.merge(s.drop(columns="beta_size"), on="site_id", how="outer",
                  suffixes=("_dist", "_size"))

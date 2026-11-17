@@ -36,6 +36,8 @@ from paths_cfg import (
     OUTPUTS,
     BASELINE_SITE_VISITS,
     BASELINE_OD_VISITS,
+    LAND_BOUNDARY,
+    SITE_AREAS_LAND,
 )
 from src.data.load_origins import load_origins
 from src.data.load_destinations import load_destinations, load_site_areas
@@ -55,7 +57,12 @@ def main():
 
     # ---- site areas (size term; area also saved for mapping) ---------------
     beta_size = float(P.BETA_SIZE)
-    site_area_ha = load_site_areas(GREENSPACE_POLYGONS)
+    site_area_ha = load_site_areas(
+        GREENSPACE_POLYGONS,
+        land_boundary_path=LAND_BOUNDARY if P.SITE_AREA_LAND_ONLY else None,
+        cache_path=SITE_AREAS_LAND if P.SITE_AREA_LAND_ONLY else None,
+        site_ids=dest_gdf["site_id"].unique(),
+    )
 
     # ---- optional clipping -------------------------------------------------
     clip_name = None
@@ -129,6 +136,7 @@ def main():
     site_visits["visits_per_person"] = P.VISITS_PER_PERSON_PER_YEAR
     site_visits["beta_size"] = beta_size
     site_visits["area_ha"] = site_visits["site_id"].map(site_area_ha)
+    site_visits["area_land_only"] = bool(P.SITE_AREA_LAND_ONLY)
     if clip_name is not None:
         site_visits["clip_area"] = clip_name
     site_visits.to_csv(site_out, index=False)
