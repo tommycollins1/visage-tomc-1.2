@@ -3,3 +3,4 @@
 oxford_validation_dataset.gpkg
 oxford_visage_validation_input.gpkg
 *.gpkg
+visage_validation.ipynb
